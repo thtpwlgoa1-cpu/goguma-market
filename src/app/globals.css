@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+body {
+  background: linear-gradient(160deg, #fef3c7 0%, #fffbeb 40%, #fed7aa 100%);
+  min-height: 100vh;
+  font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+  color: #431407;
+}
+
+.goguma-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 2px solid #fed7aa;
+  border-radius: 0.75rem;
+  font-size: 0.95rem;
+  outline: none;
+  background: #fffbeb;
+  color: #431407;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.goguma-input:focus {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+  background: white;
+}
+
+.goguma-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: linear-gradient(90deg, #ea580c, #f97316);
+  color: white;
+  border: none;
+  border-radius: 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  letter-spacing: 0.3px;
+}
+
+.goguma-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+.goguma-btn:active { transform: translateY(0); }
+.goguma-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+.goguma-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border-radius: 1.25rem;
+  border: 1px solid rgba(253, 186, 116, 0.4);
+  box-shadow: 0 4px 24px rgba(234, 88, 12, 0.08);
+}
