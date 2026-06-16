@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import EditDeleteButtons from './EditDeleteButtons'
+import CommentSection, { type Comment } from './CommentSection'
+import LikeButton from './LikeButton'
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('ko-KR', {
@@ -26,6 +28,31 @@ export default async function ProductDetailPage({
   if (!product) notFound()
 
   const isOwner = user?.id === product.user_id
+
+  // 댓글 + 좋아요 데이터 불러오기
+  const [{ data: commentsData }, { count: likeCount }, likedRes] = await Promise.all([
+    supabase
+      .from('comments')
+      .select('id, user_id, author_name, content, created_at, updated_at')
+      .eq('product_id', id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('likes')
+      .select('*', { count: 'exact', head: true })
+      .eq('product_id', id),
+    user
+      ? supabase
+          .from('likes')
+          .select('id')
+          .eq('product_id', id)
+          .eq('user_id', user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+
+  const comments = (commentsData ?? []) as Comment[]
+  const currentUserName = user?.email?.split('@')[0] ?? null
+  const initialLiked = !!likedRes?.data
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
@@ -97,6 +124,16 @@ export default async function ProductDetailPage({
         </p>
       </div>
 
+      {/* 좋아요 버튼 */}
+      <div className="mt-4">
+        <LikeButton
+          productId={product.id}
+          currentUserId={user?.id ?? null}
+          initialCount={likeCount ?? 0}
+          initialLiked={initialLiked}
+        />
+      </div>
+
       {/* 수정 / 삭제 버튼 (내 글일 때만) */}
       {isOwner && (
         <EditDeleteButtons productId={product.id} imageUrl={product.image_url ?? null} />
@@ -117,6 +154,14 @@ export default async function ProductDetailPage({
           </Link>
         </div>
       )}
+
+      {/* 댓글 */}
+      <CommentSection
+        productId={product.id}
+        currentUserId={user?.id ?? null}
+        currentUserName={currentUserName}
+        initialComments={comments}
+      />
 
     </div>
   )
