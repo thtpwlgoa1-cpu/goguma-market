@@ -20,16 +20,23 @@ function formatDate(dateStr: string) {
   })
 }
 
+export type AuthorProfile = {
+  nickname: string | null
+  avatar_url: string | null
+}
+
 export default function CommentSection({
   productId,
   currentUserId,
   currentUserName,
   initialComments,
+  authorProfiles,
 }: {
   productId: string
   currentUserId: string | null
   currentUserName: string | null
   initialComments: Comment[]
+  authorProfiles: Record<string, AuthorProfile>
 }) {
   const supabase = createClient()
   const [comments, setComments] = useState<Comment[]>(initialComments)
@@ -137,18 +144,36 @@ export default function CommentSection({
           {comments.map((c) => {
             const isMine = currentUserId === c.user_id
             const isEditing = editingId === c.id
+            const prof = authorProfiles[c.user_id]
+            const name = prof?.nickname?.trim() || c.author_name
+            const avatar = prof?.avatar_url
             return (
               <li key={c.id} className="border-b border-orange-50 pb-4 last:border-0 last:pb-0">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-semibold text-orange-800">
-                    {c.author_name}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Link
+                      href={`/users/${c.user_id}`}
+                      className="w-7 h-7 rounded-full overflow-hidden bg-orange-50 flex items-center justify-center text-xs shrink-0 no-underline"
+                    >
+                      {avatar ? (
+                        <img src={avatar} alt={name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>🍠</span>
+                      )}
+                    </Link>
+                    <Link
+                      href={`/users/${c.user_id}`}
+                      className="text-sm font-semibold text-orange-800 no-underline hover:text-orange-600 transition-colors truncate"
+                    >
+                      {name}
+                    </Link>
                     {isMine && (
-                      <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-600">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-600 shrink-0">
                         나
                       </span>
                     )}
-                  </span>
-                  <span className="text-xs text-orange-300">
+                  </div>
+                  <span className="text-xs text-orange-300 shrink-0">
                     {formatDate(c.created_at)}
                     {c.updated_at && ' (수정됨)'}
                   </span>

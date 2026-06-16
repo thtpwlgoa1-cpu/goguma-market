@@ -18,8 +18,21 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: products } = await supabase
     .from('products')
-    .select('id, title, price, category, created_at, is_sold, image_url')
+    .select('id, title, price, category, created_at, is_sold, image_url, user_id')
     .order('created_at', { ascending: false })
+
+  // 판매글에 보일 작성자(판매자) 프로필 한꺼번에 불러오기
+  const sellerIds = [...new Set((products ?? []).map((p) => p.user_id))]
+  let sellerMap: Record<string, { nickname: string | null; avatar_url: string | null }> = {}
+  if (sellerIds.length > 0) {
+    const { data: sellers } = await supabase
+      .from('profiles')
+      .select('id, nickname, avatar_url')
+      .in('id', sellerIds)
+    sellerMap = Object.fromEntries(
+      (sellers ?? []).map((s) => [s.id, { nickname: s.nickname, avatar_url: s.avatar_url }])
+    )
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
@@ -121,6 +134,24 @@ export default async function HomePage() {
                       {p.price.toLocaleString('ko-KR')}원
                     </p>
                     <p className="text-orange-400 text-xs mt-2">{timeAgo(p.created_at)}</p>
+
+                    {/* 판매자 사진 + 닉네임 */}
+                    <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-orange-50">
+                      <div className="w-5 h-5 rounded-full overflow-hidden bg-orange-50 flex items-center justify-center text-[10px] shrink-0">
+                        {sellerMap[p.user_id]?.avatar_url ? (
+                          <img
+                            src={sellerMap[p.user_id]!.avatar_url!}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span>🍠</span>
+                        )}
+                      </div>
+                      <span className="text-xs text-orange-500 font-medium truncate">
+                        {sellerMap[p.user_id]?.nickname?.trim() || '이름 없는 고구마러'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </Link>

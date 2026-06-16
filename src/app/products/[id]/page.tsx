@@ -29,8 +29,8 @@ export default async function ProductDetailPage({
 
   const isOwner = user?.id === product.user_id
 
-  // 댓글 + 좋아요 데이터 불러오기
-  const [{ data: commentsData }, { count: likeCount }, likedRes] = await Promise.all([
+  // 댓글 + 좋아요 + 판매자 프로필 데이터 불러오기
+  const [{ data: commentsData }, { count: likeCount }, likedRes, { data: seller }] = await Promise.all([
     supabase
       .from('comments')
       .select('id, user_id, author_name, content, created_at, updated_at')
@@ -48,11 +48,33 @@ export default async function ProductDetailPage({
           .eq('user_id', user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase
+      .from('profiles')
+      .select('nickname, avatar_url')
+      .eq('id', product.user_id)
+      .maybeSingle(),
   ])
+
+  const sellerName = seller?.nickname?.trim() || '이름 없는 고구마러'
 
   const comments = (commentsData ?? []) as Comment[]
   const currentUserName = user?.email?.split('@')[0] ?? null
   const initialLiked = !!likedRes?.data
+
+  // 댓글 작성자들의 프로필(사진·닉네임) 한꺼번에 불러오기 (+ 현재 로그인 사용자)
+  const authorIds = [
+    ...new Set([...comments.map((c) => c.user_id), ...(user ? [user.id] : [])]),
+  ]
+  let authorProfiles: Record<string, { nickname: string | null; avatar_url: string | null }> = {}
+  if (authorIds.length > 0) {
+    const { data: authorProfs } = await supabase
+      .from('profiles')
+      .select('id, nickname, avatar_url')
+      .in('id', authorIds)
+    authorProfiles = Object.fromEntries(
+      (authorProfs ?? []).map((p) => [p.id, { nickname: p.nickname, avatar_url: p.avatar_url }])
+    )
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
@@ -105,6 +127,25 @@ export default async function ProductDetailPage({
 
         {/* 구분선 */}
         <hr className="border-orange-100 mb-6" />
+
+        {/* 판매자 정보 (누르면 공개 프로필로 이동) */}
+        <Link
+          href={`/users/${product.user_id}`}
+          className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-orange-50 border border-orange-100 hover:bg-orange-100 transition-colors no-underline"
+        >
+          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-orange-200 bg-white flex items-center justify-center text-xl shrink-0">
+            {seller?.avatar_url ? (
+              <img src={seller.avatar_url} alt={sellerName} className="w-full h-full object-cover" />
+            ) : (
+              <span>🍠</span>
+            )}
+          </div>
+          <div className="flex-1">
+            <div className="text-xs text-orange-400 font-medium">판매자</div>
+            <div className="text-orange-800 font-bold">{sellerName}</div>
+          </div>
+          <span className="text-orange-400 text-sm">프로필 보기 →</span>
+        </Link>
 
         {/* 설명 */}
         <div className="mb-6">
@@ -161,6 +202,7 @@ export default async function ProductDetailPage({
         currentUserId={user?.id ?? null}
         currentUserName={currentUserName}
         initialComments={comments}
+        authorProfiles={authorProfiles}
       />
 
     </div>
