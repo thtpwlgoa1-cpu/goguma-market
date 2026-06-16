@@ -5,7 +5,20 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 
-export default function EditDeleteButtons({ productId }: { productId: string }) {
+function getStoragePath(url: string): string | null {
+  const marker = '/product-images/'
+  const idx = url.indexOf(marker)
+  if (idx === -1) return null
+  return url.substring(idx + marker.length)
+}
+
+export default function EditDeleteButtons({
+  productId,
+  imageUrl,
+}: {
+  productId: string
+  imageUrl: string | null
+}) {
   const router = useRouter()
   const [deleting, setDeleting] = useState(false)
 
@@ -14,6 +27,15 @@ export default function EditDeleteButtons({ productId }: { productId: string }) 
 
     setDeleting(true)
     const supabase = createClient()
+
+    // 사진이 있으면 저장소에서도 삭제
+    if (imageUrl) {
+      const path = getStoragePath(imageUrl)
+      if (path) {
+        await supabase.storage.from('product-images').remove([path])
+      }
+    }
+
     const { error } = await supabase.from('products').delete().eq('id', productId)
 
     if (error) {

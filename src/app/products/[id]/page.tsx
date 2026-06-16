@@ -38,6 +38,17 @@ export default async function ProductDetailPage({
         ← 목록으로
       </Link>
 
+      {/* 상품 사진 */}
+      {product.image_url && (
+        <div className="w-full rounded-2xl overflow-hidden mb-4 border border-orange-100" style={{ aspectRatio: '16/9' }}>
+          <img
+            src={product.image_url}
+            alt={product.title}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      )}
+
       <div className="goguma-card p-8">
 
         {/* 카테고리 + 판매완료 뱃지 */}
@@ -87,7 +98,9 @@ export default async function ProductDetailPage({
       </div>
 
       {/* 수정 / 삭제 버튼 (내 글일 때만) */}
-      {isOwner && <EditDeleteButtons productId={product.id} />}
+      {isOwner && (
+        <EditDeleteButtons productId={product.id} imageUrl={product.image_url ?? null} />
+      )}
 
       {/* 로그인 유도 (비로그인 상태) */}
       {!user && (

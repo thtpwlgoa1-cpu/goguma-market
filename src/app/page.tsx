@@ -18,7 +18,7 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: products } = await supabase
     .from('products')
-    .select('id, title, price, category, created_at, is_sold')
+    .select('id, title, price, category, created_at, is_sold, image_url')
     .order('created_at', { ascending: false })
 
   return (
@@ -85,22 +85,43 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {products.map((p) => (
               <Link key={p.id} href={`/products/${p.id}`} className="block no-underline">
-                <div className="goguma-card p-5 hover:shadow-md transition-shadow cursor-pointer">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-600">
-                      {p.category}
-                    </span>
-                    {p.is_sold && (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-500">
-                        판매완료
+                <div className="goguma-card overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
+                  {/* 썸네일 사진 */}
+                  {p.image_url ? (
+                    <div className="w-full overflow-hidden bg-orange-50" style={{ aspectRatio: '16/9' }}>
+                      <img
+                        src={p.image_url}
+                        alt={p.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className="w-full flex items-center justify-center bg-orange-50 text-4xl"
+                      style={{ aspectRatio: '16/9' }}
+                    >
+                      🍠
+                    </div>
+                  )}
+
+                  {/* 텍스트 정보 */}
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-600">
+                        {p.category}
                       </span>
-                    )}
+                      {p.is_sold && (
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-500">
+                          판매완료
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-bold text-orange-900 text-base mb-1 line-clamp-2">{p.title}</h3>
+                    <p className="text-orange-700 font-bold text-lg">
+                      {p.price.toLocaleString('ko-KR')}원
+                    </p>
+                    <p className="text-orange-400 text-xs mt-2">{timeAgo(p.created_at)}</p>
                   </div>
-                  <h3 className="font-bold text-orange-900 text-base mb-1 line-clamp-2">{p.title}</h3>
-                  <p className="text-orange-700 font-bold text-lg">
-                    {p.price.toLocaleString('ko-KR')}원
-                  </p>
-                  <p className="text-orange-400 text-xs mt-2">{timeAgo(p.created_at)}</p>
                 </div>
               </Link>
             ))}
